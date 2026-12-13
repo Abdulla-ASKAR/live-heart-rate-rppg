@@ -1,9 +1,6 @@
-# live_final2 - Live Camera Heart-Rate Estimator
+# Live Heart-Rate Estimator (Green-Channel rPPG)
 
-Standalone live webcam version of the `final_2` green-channel heart-rate pipeline
-(MediaPipe forehead + both cheeks -> HSV skin mask -> frame-to-frame difference ->
-MAD spike clipping -> 0.7–3.0 Hz Butterworth bandpass -> zero-padded FFT fusion ->
-median smoothing).
+Standalone live webcam green-channel heart-rate estimator (MediaPipe forehead + both cheeks -> HSV skin mask -> frame-to-frame difference -> MAD spike clipping -> 0.7–3.0 Hz Butterworth bandpass -> zero-padded FFT fusion -> median smoothing).
 
 ## How to run
 Run:
