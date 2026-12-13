@@ -1,7 +1,7 @@
 """Live Mac camera heart-rate estimator using the final_2 green-channel pipeline.
 
-Run:  python3 live_final2/live_final2.py        (default camera 0)
-      python3 live_final2/live_final2.py 1      (if camera 1 is preferred)
+Run:  python3 estimate_hr_live.py        (default camera 0)
+      python3 estimate_hr_live.py 1      (if camera 1 is preferred)
 Press Q or Esc to quit, R to reset the rolling buffer.
 """
 from collections import deque

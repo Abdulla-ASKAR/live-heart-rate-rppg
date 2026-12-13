@@ -6,13 +6,13 @@ MAD spike clipping -> 0.7–3.0 Hz Butterworth bandpass -> zero-padded FFT fusio
 median smoothing).
 
 ## How to run
-From the `project` folder:
+Run:
 ```bash
-python3 live_final2/live_final2.py
+python3 estimate_hr_live.py
 ```
 If you have multiple cameras (or Continuity Camera / external webcam), pass the camera index:
 ```bash
-python3 live_final2/live_final2.py 1
+python3 estimate_hr_live.py 1
 ```
 
 ## Controls
