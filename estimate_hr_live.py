@@ -71,34 +71,30 @@ def power_spectrum(piece, fps):
 
 
 def estimate_live_hr(times, buffers):
-    """Compute HR (BPM) and latest cleaned rPPG wave from rolling 10-20 s buffers."""
+    """Compute HR (BPM) from rolling 10-20 s forehead + cheek green buffers."""
     if len(times) < 60:
-        return None, None
+        return None
     span = times[-1] - times[0]
     if span < MIN_SECONDS:
-        return None, None
+        return None
     fps = (len(times) - 1) / span
     if fps <= 2 * HIGH + 0.5:
-        return None, None
+        return None
 
     even_t = np.linspace(times[0], times[-1], len(times))
     spectra = []
-    waves = []
     for name in REGIONS:
         vals = np.array(buffers[name], dtype=float)
         ok = np.isfinite(vals)
         if ok.mean() < 0.7:
-            return None, None
+            return None
         uniform_green = np.interp(even_t, times[ok], vals[ok])
         filtered = clean_signal(uniform_green, fps)
         spectra.append(power_spectrum(filtered, fps))
-        std = np.std(filtered)
-        waves.append(filtered / (std if std > 0 else 1.0))
 
     bpm = spectra[0][0]
     combined = sum(share for _, share in spectra)
-    mean_wave = np.mean(waves, axis=0)
-    return float(bpm[np.argmax(combined)]), mean_wave[-150:]
+    return float(bpm[np.argmax(combined)])
 
 
 def draw_banner(frame, face_found, span, fps_live, current_hr):
@@ -115,24 +111,6 @@ def draw_banner(frame, face_found, span, fps_live, current_hr):
     cv2.putText(frame, headline, (16, 34), cv2.FONT_HERSHEY_SIMPLEX, 0.85, color, 2, cv2.LINE_AA)
     sub = f"Window: {span:.0f}s/{MAX_SECONDS}s | FPS: {fps_live:.1f} | Q: quit  R: reset"
     cv2.putText(frame, sub, (16, 62), cv2.FONT_HERSHEY_SIMPLEX, 0.52, (220, 220, 220), 1, cv2.LINE_AA)
-
-
-def draw_rppg_plot(frame, wave):
-    """Draw the latest cleaned rPPG pulse waveform at the bottom of the frame."""
-    if wave is None or len(wave) < 2:
-        return
-    h, w = frame.shape[:2]
-    box_h, pad = 90, 14
-    y0 = h - box_h - pad
-    frame[y0:h - pad, pad:w - pad] = (frame[y0:h - pad, pad:w - pad] * 0.35).astype(np.uint8)
-    cv2.putText(frame, "Live rPPG Pulse Signal (filtered)", (pad + 8, y0 + 18),
-                cv2.FONT_HERSHEY_SIMPLEX, 0.48, (80, 255, 80), 1, cv2.LINE_AA)
-    peak = max(float(np.max(np.abs(wave))), 1e-6)
-    xs = np.linspace(pad + 8, w - pad - 8, len(wave)).astype(np.int32)
-    mid_y = y0 + 54
-    ys = (mid_y - (wave / peak) * 26).astype(np.int32)
-    pts = np.column_stack([xs, ys]).reshape(-1, 1, 2)
-    cv2.polylines(frame, [pts], False, (80, 255, 80), 2, cv2.LINE_AA)
 
 
 def main():
@@ -158,7 +136,6 @@ def main():
     buffers = {name: deque() for name in REGIONS}
     history = deque(maxlen=SMOOTH)
     current_hr = None
-    current_wave = None
     t0 = time.monotonic()
     last_ms = 0
     last_face_time = 0.0
@@ -217,15 +194,13 @@ def main():
                 fps_live = (len(times) - 1) / span if span > 0 else 0.0
 
                 if span >= MIN_SECONDS and now - last_update >= UPDATE_EVERY:
-                    hr, wave = estimate_live_hr(np.array(times), buffers)
+                    hr = estimate_live_hr(np.array(times), buffers)
                     if hr is not None:
                         history.append(hr)
                         current_hr = float(np.median(history))
-                        current_wave = wave
                         last_update = now
 
                 draw_banner(frame, face_found, span, fps_live, current_hr)
-                draw_rppg_plot(frame, current_wave)
                 cv2.imshow("Live Heart Rate - final_2", frame)
 
                 key = cv2.waitKey(1) & 0xFF
@@ -237,7 +212,6 @@ def main():
                         q.clear()
                     history.clear()
                     current_hr = None
-                    current_wave = None
                     last_update = now
         finally:
             video.release()
